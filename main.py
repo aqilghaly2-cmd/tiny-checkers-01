@@ -1,4 +1,3 @@
-# Tiny Checkers: negamax alpha-beta draughts, TT, ID.
 import json
 from os import getenv
 from urllib.request import Request, urlopen
@@ -55,8 +54,9 @@ def evl(b):
   for i, p in enumerate(b):
     if not p: continue
     n += 1
-    r = RC[i][0]
-    v = 100 + 4 * (r if p == 1 else 7 - r) if p % 2 else 175
+    r, c = RC[i]
+    rr = r if p == 1 else 7 - r
+    v = 100 + 4 * rr + (6 if rr == 0 else 0) + 3 - abs(2 * c - 7) // 2 if p % 2 else 175
     w = 100 if p % 2 else 175
     if p > 2: v, w = -v, -w
     s += v
@@ -107,7 +107,7 @@ def pick(b, t, ncp, legal):
   cand = gen(b, t)
   if len(cand) == 1:
     return legal[0]
-  LIM = (6000, 12000, 22000)[min(game // 8, 2)]
+  LIM = (6000, 10000, 18000)[min(game // 8, 2)]
   best = cand[0]
   for depth in range(1,40):
     nodes = 0
