@@ -57,8 +57,8 @@ def evl(b):
       continue
     n += 1
     r = RC[i][0]
-    v = 100 + 4 * (r if p == 1 else 7 - r) if p % 2 else 282
-    w = 100 if p % 2 else 282
+    v = 100 + 4 * (r if p == 1 else 7 - r) if p % 2 else 175
+    w = 100 if p % 2 else 175
     if p > 2:
       v, w = -v, -w
     s += v
