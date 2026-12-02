@@ -1,8 +1,8 @@
-# Tiny Checkers: negamax alpha-beta draughts, TT, ID,
-# fixed node budget. 1/2 black, 3/4 white, odd=man, 0 empty.
-import json, os
+# Tiny Checkers: negamax alpha-beta draughts, TT, ID.
+import json
+from os import getenv
 from urllib.request import Request, urlopen
-URL = os.getenv("MAKEFUN_ENV_URL")
+URL = getenv("MAKEFUN_ENV_URL")
 BIG = 10**9
 RC = [(i // 4, 2 * (i % 4) + i // 4 % 2) for i in range(32)]
 FROM = []
@@ -53,28 +53,24 @@ def play(b, mv):
 def evl(b):
   s = mat = n = 0
   for i, p in enumerate(b):
-    if not p:
-      continue
+    if not p: continue
     n += 1
     r = RC[i][0]
     v = 100 + 4 * (r if p == 1 else 7 - r) if p % 2 else 175
     w = 100 if p % 2 else 175
-    if p > 2:
-      v, w = -v, -w
+    if p > 2: v, w = -v, -w
     s += v
     mat += w
   return s + mat * (24 - n) // 64
 class Bail(Exception): pass
 TT = {}
-nodes = spent = 0
+nodes = game = 0
 LIM = 15000
 def srch(b, t, depth, alpha, beta, ncp):
   global nodes
   nodes += 1
-  if nodes > LIM:
-    raise Bail
-  if ncp >= 40:
-    return 0, None
+  if nodes > LIM: raise Bail
+  if ncp >= 40: return 0, None
   key = (bytes(b), t)
   hit = TT.get(key) if depth > 0 else None
   ttmove = hit[3] if hit else None
@@ -87,13 +83,13 @@ def srch(b, t, depth, alpha, beta, ncp):
     if hf == 0 or alpha >= beta:
       return hv, ttmove
   mv = gen(b, t)
-  if not mv:
-    return -100000, None
+  if not mv: return -100000, None
   if depth <= 0 and abs(mv[0][0] - mv[0][1]) <= 6:
-    return t * evl(b), None
+    om = gen(b, -t)
+    if om and abs(om[0][0] - om[0][1]) > 6: om = mv
+    return t * evl(b) + 4 * (len(mv) - len(om)), None
   best, bm, a0 = -BIG, mv[0], alpha
-  if ttmove in mv:
-    mv.insert(0, mv.pop(mv.index(ttmove)))
+  if ttmove in mv: mv.insert(0, mv.pop(mv.index(ttmove)))
   for m in mv:
     nb, cap = play(b, m)
     v = -srch(nb, -t, max(depth - 1, 0), -beta, -alpha,
@@ -104,15 +100,14 @@ def srch(b, t, depth, alpha, beta, ncp):
         alpha = v
         if alpha >= beta:
           break
-  if depth > 0:
-    TT[key] = (depth, best, 2 if best <= a0 else 1 if best >= beta else 0, bm)
+  if depth > 0: TT[key] = (depth, best, 2 if best <= a0 else 1 if best >= beta else 0, bm)
   return best, bm
 def pick(b, t, ncp, legal):
-  global nodes, spent, LIM
+  global nodes, LIM
   cand = gen(b, t)
   if len(cand) == 1:
     return legal[0]
-  LIM = (2500, 8000, 15000)[(spent < 9e6) + (spent < 13e6)]
+  LIM = (6000, 12000, 22000)[min(game // 8, 2)]
   best = cand[0]
   for depth in range(1,40):
     nodes = 0
@@ -120,21 +115,19 @@ def pick(b, t, ncp, legal):
       _, best = srch(b, t, depth, -BIG, BIG, ncp)
     except Bail:
       break
-    finally:
-      spent += nodes
   s = "".join("abcdefgh"[RC[i][1]] + str(RC[i][0] + 1) for i in best)
   return s if s in legal else legal[0]
 post = lambda path, body: json.load(urlopen(Request(URL + path, json.dumps(body).encode(), {"content-type": "application/json"})))
 def main():
+  global game
   while True:
     g = post("/game", {})
-    if g["status"] == "done":
-      return
+    if g["status"] == "done": return
     TT.clear()
+    game += 1
     while g["status"] == "your_move":
       f = g["position"].split()
       b = list(map(".bBwW".index, f[0]))
       mv = pick(b, 1 if f[1] == "b" else -1, int(f[2]), g["legal_moves"])
       g = post("/move", {"game": g["game"], "move": mv})
-if URL:
-  main()
+if URL: main()
