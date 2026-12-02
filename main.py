@@ -1,13 +1,11 @@
-# Tiny Checkers: a small draughts engine. Negamax alpha-beta with a
-# transposition table and iterative deepening under a fixed node
-# budget (never a clock), so replays repeat move for move.
-# Board: 32 dark squares, a1 first; 0 empty, 1/2 black man/king,
-# 3/4 white man/king; sides +1/-1.
+# Tiny Checkers: negamax alpha-beta draughts with a TT,
+# iterative deepening, fixed node budget (never a clock).
+# Board: 32 dark squares from a1; 0 empty, 1/2 black, 3/4 white, odd=man.
 import json, os
 from urllib.request import Request, urlopen
 
 URL = os.environ.get("MAKEFUN_ENV_URL")
-BIG, MATE, BUDGET = 10**9, 100000, 9000
+BIG, MATE = 10**9, 100000
 RC = [(i // 4, 2 * (i % 4) + i // 4 % 2) for i in range(32)]
 FROM = []
 for i in range(32):
@@ -74,22 +72,17 @@ def evl(b):
     s += v if p < 3 else -v
   return s
 
-class Bail(Exception):
-  pass
+class Bail(Exception): pass
 
 TT = {}
-nodes = 0
+nodes = spent = 0
+LIM = 15000
 
 def srch(b, t, depth, alpha, beta, ply):
   global nodes
   nodes += 1
-  if nodes > BUDGET:
+  if nodes > LIM:
     raise Bail
-  mv = gen(b, t)
-  if not mv:
-    return -MATE + ply, None
-  if depth <= 0 and abs(mv[0][0] - mv[0][1]) <= 6:
-    return t * evl(b), None
   key = (bytes(b), t)
   hit = TT.get(key) if depth > 0 else None
   ttmove = hit[3] if hit else None
@@ -102,6 +95,11 @@ def srch(b, t, depth, alpha, beta, ply):
       beta = min(beta, hit[1])
     if alpha >= beta:
       return hit[1], ttmove
+  mv = gen(b, t)
+  if not mv:
+    return -MATE + ply, None
+  if depth <= 0 and abs(mv[0][0] - mv[0][1]) <= 6:
+    return t * evl(b), None
   best, bm, a0 = -BIG, mv[0], alpha
   mv.sort(key=lambda m: (m == ttmove, len(m)), reverse=True)
   for m in mv:
@@ -117,25 +115,28 @@ def srch(b, t, depth, alpha, beta, ply):
   return best, bm
 
 def pick(b, t, legal):
-  global nodes
+  global nodes, spent, LIM
   cand = gen(b, t)
   if len(cand) == 1:
     return legal[0]
-  if len(TT) > 200000:
+  if len(TT) > 2e5:
     TT.clear()
-  nodes = 0
+  LIM = (2500, 8000, 15000)[(spent < 9e6) + (spent < 13e6)]
   best = cand[0]
   for depth in range(1,40):
+    nodes = 0
     try:
       _, best = srch(b, t, depth, -BIG, BIG, 0)
     except Bail:
       break
+    finally:
+      spent += nodes
   s = "".join("abcdefgh"[RC[i][1]] + str(RC[i][0] + 1) for i in best)
   return s if s in legal else legal[0]
 
 post = lambda path, body: json.load(urlopen(Request(
-    URL + path, data=json.dumps(body).encode(),
-    headers={"content-type": "application/json"})))
+  URL + path, data=json.dumps(body).encode(),
+  headers={"content-type": "application/json"})))
 
 def main():
   while True:
