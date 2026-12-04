@@ -56,7 +56,7 @@ def evl(b):
     n += 1
     r, c = RC[i]
     rr = r if p == 1 else 7 - r
-    v = 100 + 4 * rr + (6 if rr == 0 else 0) + 3 - abs(2 * c - 7) // 2 if p % 2 else 175
+    v = (100 + 4 * rr + (6 if rr == 0 else 0) if p % 2 else 172) + 3 - abs(2 * c - 7) // 2
     w = 100 if p % 2 else 175
     if p > 2: v, w = -v, -w
     s += v
@@ -107,10 +107,10 @@ def pick(b, t, ncp, legal):
   cand = gen(b, t)
   if len(cand) == 1:
     return legal[0]
-  LIM = (6000, 10000, 18000)[min(game // 8, 2)]
+  LIM = (2500, 3500, 5000)[min(game // 8, 2)]
   best = cand[0]
+  nodes = 0
   for depth in range(1,40):
-    nodes = 0
     try:
       _, best = srch(b, t, depth, -BIG, BIG, ncp)
     except Bail:
