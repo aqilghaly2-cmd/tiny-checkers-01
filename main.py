@@ -87,7 +87,7 @@ def srch(b, t, depth, alpha, beta, ncp):
   if depth <= 0 and abs(mv[0][0] - mv[0][1]) <= 6:
     om = gen(b, -t)
     if om and abs(om[0][0] - om[0][1]) > 6: om = mv
-    return t * evl(b) + 4 * (len(mv) - len(om)), None
+    return t * evl(b) + 7 * (len(mv) - len(om)), None
   best, bm, a0 = -BIG, mv[0], alpha
   if ttmove in mv: mv.insert(0, mv.pop(mv.index(ttmove)))
   for m in mv:
