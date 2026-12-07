@@ -56,7 +56,7 @@ def evl(b):
     n += 1
     r, c = RC[i]
     rr = r if p == 1 else 7 - r
-    v = (100 + 4 * rr + (6 if rr == 0 else 0) if p % 2 else 172) + 3 - abs(2 * c - 7) // 2
+    v = (100 + 4 * rr + (10 if rr == 0 else 0) if p % 2 else 172) + 3 - abs(2 * c - 7) // 2
     w = 100 if p % 2 else 175
     if p > 2: v, w = -v, -w
     s += v
@@ -86,7 +86,6 @@ def srch(b, t, depth, alpha, beta, ncp):
   if not mv: return -100000, None
   if depth <= 0 and abs(mv[0][0] - mv[0][1]) <= 6:
     om = gen(b, -t)
-    if om and abs(om[0][0] - om[0][1]) > 6: om = mv
     return t * evl(b) + 7 * (len(mv) - len(om)), None
   best, bm, a0 = -BIG, mv[0], alpha
   if ttmove in mv: mv.insert(0, mv.pop(mv.index(ttmove)))
