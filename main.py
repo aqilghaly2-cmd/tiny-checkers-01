@@ -106,7 +106,7 @@ def pick(b, t, ncp, legal):
   cand = gen(b, t)
   if len(cand) == 1:
     return legal[0]
-  LIM = (2500, 3500, 5000)[min(game // 8, 2)]
+  LIM = (3000, 4500, 6000)[min(game // 8, 2)]
   best = cand[0]
   nodes = 0
   for depth in range(1,40):
